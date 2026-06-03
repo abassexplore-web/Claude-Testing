@@ -18,17 +18,24 @@ export const api = {
     const qs = params ? '?' + new URLSearchParams(params).toString() : '';
     return request<{ total: number; page: number; limit: number; data: any[] }>(`/organizations${qs}`);
   },
-  getFeatured: () => request<any[]>('/organizations/featured'),
-  getLocations: () => request<string[]>('/organizations/locations'),
+  getFeatured: (country?: string) => request<any[]>(`/organizations/featured${country ? `?country=${country}` : ''}`),
+  getLocations: (country?: string) => request<string[]>(`/organizations/locations${country ? `?country=${country}` : ''}`),
   getOrganization: (id: string | number) => request<any>(`/organizations/${id}`),
   createOrganization: (data: any) => request<any>('/organizations', { method: 'POST', body: JSON.stringify(data) }),
   updateOrganization: (id: string | number, data: any) => request<any>(`/organizations/${id}`, { method: 'PUT', body: JSON.stringify(data) }),
   toggleVerify: (id: string | number) => request<any>(`/organizations/${id}/verify`, { method: 'PATCH' }),
+  toggleFeature: (id: string | number) => request<any>(`/organizations/${id}/feature`, { method: 'PATCH' }),
   deleteOrganization: (id: string | number) => request<any>(`/organizations/${id}`, { method: 'DELETE' }),
 
   // Categories
   getCategories: () => request<any[]>('/categories'),
   getCategory: (id: string) => request<any>(`/categories/${id}`),
+
+  // Locations
+  getCountries: () => request<any[]>('/locations/countries'),
+  getRegions: (countryCode: string) => request<any[]>(`/locations/regions/${countryCode}`),
+  getCities: (countryCode: string, region?: string) => request<any[]>(`/locations/cities/${countryCode}${region ? `?region=${region}` : ''}`),
+  getLocationStats: () => request<any>('/locations/stats'),
 
   // Reviews
   getReviews: (orgId: string | number) => request<any[]>(`/reviews/${orgId}`),
@@ -42,4 +49,14 @@ export const api = {
 
   // Stats
   getStats: () => request<any>('/stats'),
+
+  // AI
+  getAiStatus: () => request<any>('/ai/status'),
+  enrichOrg: (id: string | number) => request<any>(`/ai/enrich/${id}`, { method: 'POST' }),
+  enrichBatch: (limit?: number) => request<any>('/ai/enrich-batch', { method: 'POST', body: JSON.stringify({ limit: limit || 5 }) }),
+  discoverOrgs: (country_code: string, category: string, count?: number) =>
+    request<any>('/ai/discover', { method: 'POST', body: JSON.stringify({ country_code, category, count: count || 5 }) }),
+  getQueue: () => request<any[]>('/ai/queue'),
+  addToQueue: (data: any) => request<any>('/ai/queue', { method: 'POST', body: JSON.stringify(data) }),
+  processQueue: (limit?: number) => request<any>('/ai/process-queue', { method: 'POST', body: JSON.stringify({ limit: limit || 3 }) }),
 };
