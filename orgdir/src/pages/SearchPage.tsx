@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { useSearchParams, Link } from 'react-router-dom';
 import { ORGANIZATIONS, CATEGORIES, Category } from '../data/organizations';
 import OrgCard from '../components/OrgCard';

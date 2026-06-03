@@ -1,8 +1,6 @@
 import React, { useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { ORGANIZATIONS, CATEGORIES } from '../data/organizations';
-import OrgCard from '../components/OrgCard';
-
 export default function OrgDetail() {
   const { id } = useParams<{ id: string }>();
   const org = ORGANIZATIONS.find(o => o.id === id);
