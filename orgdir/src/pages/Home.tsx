@@ -1,13 +1,21 @@
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { ORGANIZATIONS, CATEGORIES } from '../data/organizations';
+import { api } from '../api/client';
+import { useApi } from '../hooks/useApi';
 import OrgCard from '../components/OrgCard';
+import Spinner, { ErrorState } from '../components/Spinner';
 
 export default function Home() {
   const [query, setQuery] = useState('');
   const navigate = useNavigate();
-  const featured = ORGANIZATIONS.filter(o => o.featured);
-  const topRated = [...ORGANIZATIONS].sort((a, b) => b.rating - a.rating).slice(0, 6);
+
+  const { data: categories, loading: catsLoading } = useApi(() => api.getCategories(), []);
+  const { data: featuredRes, loading: featLoading, error: featError } = useApi(() => api.getFeatured(), []);
+  const { data: topRes, loading: topLoading } = useApi(() => api.getOrganizations({ sort: 'rating', limit: '6' }), []);
+  const { data: stats } = useApi(() => api.getStats(), []);
+
+  const featured = featuredRes || [];
+  const topRated = topRes?.data || [];
 
   const handleSearch = (e: React.FormEvent) => {
     e.preventDefault();
@@ -19,61 +27,36 @@ export default function Home() {
       {/* Hero */}
       <div style={{
         background: 'linear-gradient(135deg, #0a0a23 0%, #1a1a4e 40%, #0066ff 100%)',
-        padding: '60px 20px',
-        textAlign: 'center',
-        color: '#fff',
-        position: 'relative',
-        overflow: 'hidden',
+        padding: '60px 20px', textAlign: 'center', color: '#fff', position: 'relative', overflow: 'hidden',
       }}>
-        <div style={{
-          position: 'absolute', inset: 0,
-          backgroundImage: 'radial-gradient(circle at 20% 50%, rgba(108,99,255,0.3) 0%, transparent 50%), radial-gradient(circle at 80% 20%, rgba(0,200,150,0.2) 0%, transparent 40%)',
-        }} />
+        <div style={{ position: 'absolute', inset: 0, backgroundImage: 'radial-gradient(circle at 20% 50%, rgba(108,99,255,0.3) 0%, transparent 50%), radial-gradient(circle at 80% 20%, rgba(0,200,150,0.2) 0%, transparent 40%)' }} />
         <div style={{ position: 'relative', maxWidth: 700, margin: '0 auto' }}>
-          <div style={{
-            display: 'inline-flex', alignItems: 'center', gap: 8,
-            background: 'rgba(255,255,255,0.1)', borderRadius: 20,
-            padding: '6px 16px', fontSize: 13, marginBottom: 20,
-            border: '1px solid rgba(255,255,255,0.2)',
-          }}>
+          <div style={{ display: 'inline-flex', alignItems: 'center', gap: 8, background: 'rgba(255,255,255,0.1)', borderRadius: 20, padding: '6px 16px', fontSize: 13, marginBottom: 20, border: '1px solid rgba(255,255,255,0.2)' }}>
             <span>📍</span> Serving Sierra Leone & Beyond
           </div>
           <h1 style={{ fontSize: 'clamp(28px, 5vw, 52px)', fontWeight: 800, lineHeight: 1.15, marginBottom: 16 }}>
-            Find Trusted Organizations<br />
-            <span style={{ color: '#60a5fa' }}>All in One Place</span>
+            Find Trusted Organizations<br /><span style={{ color: '#60a5fa' }}>All in One Place</span>
           </h1>
           <p style={{ fontSize: 18, opacity: 0.85, marginBottom: 32, lineHeight: 1.6 }}>
-            Discover official websites, contact details, and services for government agencies,
-            banks, schools, hospitals, NGOs, and more.
+            Discover official websites, contact details, and services for government agencies, banks, schools, hospitals, NGOs, and more.
           </p>
-
-          <form onSubmit={handleSearch} style={{ display: 'flex', gap: 0, maxWidth: 540, margin: '0 auto' }}>
-            <input
-              value={query}
-              onChange={e => setQuery(e.target.value)}
+          <form onSubmit={handleSearch} style={{ display: 'flex', maxWidth: 540, margin: '0 auto' }}>
+            <input value={query} onChange={e => setQuery(e.target.value)}
               placeholder="Search for an organization or category..."
-              style={{
-                flex: 1, padding: '16px 20px', fontSize: 16,
-                border: 'none', borderRadius: '12px 0 0 12px',
-                background: 'rgba(255,255,255,0.95)',
-              }}
+              style={{ flex: 1, padding: '16px 20px', fontSize: 16, border: 'none', borderRadius: '12px 0 0 12px', background: 'rgba(255,255,255,0.95)' }}
             />
-            <button type="submit" style={{
-              padding: '16px 24px', background: '#0066ff', color: '#fff',
-              borderRadius: '0 12px 12px 0', fontSize: 16, fontWeight: 700,
-              border: '2px solid #0066ff',
-            }}>Search</button>
+            <button type="submit" style={{ padding: '16px 24px', background: '#0066ff', color: '#fff', borderRadius: '0 12px 12px 0', fontSize: 16, fontWeight: 700, border: '2px solid #0066ff' }}>Search</button>
           </form>
-
-          <div style={{ display: 'flex', justifyContent: 'center', gap: 24, marginTop: 32, flexWrap: 'wrap' }}>
+          <div style={{ display: 'flex', justifyContent: 'center', gap: 32, marginTop: 32, flexWrap: 'wrap' }}>
             {[
-              { n: ORGANIZATIONS.length + '+', label: 'Organizations' },
-              { n: CATEGORIES.length, label: 'Categories' },
-              { n: ORGANIZATIONS.filter(o => o.verified).length, label: 'Verified' },
-            ].map(stat => (
-              <div key={stat.label} style={{ textAlign: 'center' }}>
-                <div style={{ fontSize: 28, fontWeight: 800, color: '#60a5fa' }}>{stat.n}</div>
-                <div style={{ fontSize: 13, opacity: 0.7 }}>{stat.label}</div>
+              { n: stats?.total ?? '—', label: 'Organizations' },
+              { n: stats?.categories ?? '—', label: 'Categories' },
+              { n: stats?.verified ?? '—', label: 'Verified' },
+              { n: stats?.totalReviews ?? '—', label: 'Reviews' },
+            ].map(s => (
+              <div key={s.label} style={{ textAlign: 'center' }}>
+                <div style={{ fontSize: 28, fontWeight: 800, color: '#60a5fa' }}>{s.n}</div>
+                <div style={{ fontSize: 13, opacity: 0.7 }}>{s.label}</div>
               </div>
             ))}
           </div>
@@ -88,35 +71,21 @@ export default function Home() {
             <h2 style={{ fontSize: 22, fontWeight: 800 }}>Browse by Category</h2>
             <Link to="/categories" style={{ color: '#0066ff', fontWeight: 600, fontSize: 14 }}>See all →</Link>
           </div>
-          <div style={{
-            display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fill, minmax(110px, 1fr))',
-            gap: 12,
-          }}>
-            {CATEGORIES.map(cat => {
-              const count = ORGANIZATIONS.filter(o => o.category === cat.id).length;
-              return (
+          {catsLoading ? <Spinner text="Loading categories..." /> : (
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(110px, 1fr))', gap: 12 }}>
+              {(categories || []).map((cat: any) => (
                 <Link key={cat.id} to={`/category/${cat.id}`} style={{ textDecoration: 'none' }}>
-                  <div style={{
-                    background: cat.bg,
-                    borderRadius: 16,
-                    padding: '16px 8px',
-                    textAlign: 'center',
-                    border: `1px solid ${cat.color}22`,
-                    transition: 'all 0.2s',
-                    cursor: 'pointer',
-                  }}
+                  <div style={{ background: cat.bg, borderRadius: 16, padding: '16px 8px', textAlign: 'center', border: `1px solid ${cat.color}22`, transition: 'all 0.2s', cursor: 'pointer' }}
                     onMouseEnter={e => { e.currentTarget.style.transform = 'translateY(-3px)'; e.currentTarget.style.boxShadow = `0 8px 20px ${cat.color}25`; }}
-                    onMouseLeave={e => { e.currentTarget.style.transform = 'none'; e.currentTarget.style.boxShadow = 'none'; }}
-                  >
+                    onMouseLeave={e => { e.currentTarget.style.transform = 'none'; e.currentTarget.style.boxShadow = 'none'; }}>
                     <div style={{ fontSize: 28, marginBottom: 8 }}>{cat.icon}</div>
                     <div style={{ fontSize: 12, fontWeight: 700, color: cat.color }}>{cat.label}</div>
-                    <div style={{ fontSize: 11, color: '#9ca3af', marginTop: 2 }}>{count} orgs</div>
+                    <div style={{ fontSize: 11, color: '#9ca3af', marginTop: 2 }}>{cat.count} orgs</div>
                   </div>
                 </Link>
-              );
-            })}
-          </div>
+              ))}
+            </div>
+          )}
         </section>
 
         {/* Featured */}
@@ -124,16 +93,14 @@ export default function Home() {
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 20 }}>
             <div>
               <h2 style={{ fontSize: 22, fontWeight: 800 }}>⭐ Featured Organizations</h2>
-              <p style={{ fontSize: 14, color: '#6b7280', marginTop: 2 }}>Highlighted trusted organizations in your area</p>
+              <p style={{ fontSize: 14, color: '#6b7280', marginTop: 2 }}>Highlighted trusted organizations</p>
             </div>
           </div>
-          <div style={{
-            display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fill, minmax(300px, 1fr))',
-            gap: 16,
-          }}>
-            {featured.map(org => <OrgCard key={org.id} org={org} />)}
-          </div>
+          {featLoading ? <Spinner /> : featError ? <ErrorState message={featError} /> : (
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(300px, 1fr))', gap: 16 }}>
+              {featured.map((org: any) => <OrgCard key={org.id} org={org} />)}
+            </div>
+          )}
         </section>
 
         {/* Top Rated */}
@@ -141,49 +108,35 @@ export default function Home() {
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 20 }}>
             <div>
               <h2 style={{ fontSize: 22, fontWeight: 800 }}>🏆 Top Rated</h2>
-              <p style={{ fontSize: 14, color: '#6b7280', marginTop: 2 }}>Highest rated organizations by users</p>
+              <p style={{ fontSize: 14, color: '#6b7280', marginTop: 2 }}>Highest rated by users</p>
             </div>
             <Link to="/search" style={{ color: '#0066ff', fontWeight: 600, fontSize: 14 }}>View all →</Link>
           </div>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(300px, 1fr))', gap: 16 }}>
-            {topRated.map((org, i) => (
-              <div key={org.id} style={{ position: 'relative' }}>
-                <div style={{
-                  position: 'absolute', top: -8, left: 12, zIndex: 1,
-                  width: 28, height: 28, borderRadius: '50%',
-                  background: i === 0 ? '#f59e0b' : i === 1 ? '#9ca3af' : i === 2 ? '#cd7c3c' : '#e5e7eb',
-                  color: i < 3 ? '#fff' : '#6b7280',
-                  display: 'flex', alignItems: 'center', justifyContent: 'center',
-                  fontSize: 13, fontWeight: 800, boxShadow: '0 2px 6px rgba(0,0,0,0.15)',
-                }}>{i + 1}</div>
-                <OrgCard org={org} />
-              </div>
-            ))}
-          </div>
+          {topLoading ? <Spinner /> : (
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(300px, 1fr))', gap: 16 }}>
+              {topRated.map((org: any, i: number) => (
+                <div key={org.id} style={{ position: 'relative' }}>
+                  <div style={{
+                    position: 'absolute', top: -8, left: 12, zIndex: 1, width: 28, height: 28, borderRadius: '50%',
+                    background: i === 0 ? '#f59e0b' : i === 1 ? '#9ca3af' : i === 2 ? '#cd7c3c' : '#e5e7eb',
+                    color: i < 3 ? '#fff' : '#6b7280', display: 'flex', alignItems: 'center', justifyContent: 'center',
+                    fontSize: 13, fontWeight: 800, boxShadow: '0 2px 6px rgba(0,0,0,0.15)',
+                  }}>{i + 1}</div>
+                  <OrgCard org={org} />
+                </div>
+              ))}
+            </div>
+          )}
         </section>
 
-        {/* CTA Banner */}
+        {/* CTA */}
         <section>
-          <div style={{
-            background: 'linear-gradient(135deg, #0066ff, #6c63ff)',
-            borderRadius: 20,
-            padding: '40px 32px',
-            display: 'flex',
-            justifyContent: 'space-between',
-            alignItems: 'center',
-            flexWrap: 'wrap',
-            gap: 20,
-            color: '#fff',
-          }}>
+          <div style={{ background: 'linear-gradient(135deg, #0066ff, #6c63ff)', borderRadius: 20, padding: '40px 32px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 20, color: '#fff' }}>
             <div>
               <h3 style={{ fontSize: 24, fontWeight: 800, marginBottom: 8 }}>Is your organization listed?</h3>
               <p style={{ opacity: 0.85, fontSize: 15 }}>Help people find your official website. Submit your organization for free.</p>
             </div>
-            <Link to="/admin" style={{
-              background: '#fff', color: '#0066ff',
-              padding: '14px 28px', borderRadius: 12,
-              fontWeight: 700, fontSize: 15, flexShrink: 0,
-            }}>Add Organization →</Link>
+            <Link to="/admin" style={{ background: '#fff', color: '#0066ff', padding: '14px 28px', borderRadius: 12, fontWeight: 700, fontSize: 15, flexShrink: 0 }}>Add Organization →</Link>
           </div>
         </section>
       </div>

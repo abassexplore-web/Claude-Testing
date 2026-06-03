@@ -1,0 +1,11 @@
+node_modules
+orgdir/node_modules
+server/node_modules
+orgdir/build
+server/orgdir.db
+server/.env
+.DS_Store
+*.log
+*.db-shm
+*.db-wal
+*.db

@@ -1,0 +1,7 @@
+node_modules
+orgdir/node_modules
+server/node_modules
+orgdir/build
+server/orgdir.db
+.git
+*.md
